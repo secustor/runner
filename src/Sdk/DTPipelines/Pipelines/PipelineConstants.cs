@@ -56,12 +56,21 @@ namespace GitHub.DistributedTask.Pipelines
 
         /// <summary>
         /// Returns true if the uses value is a self-repository reference (starts with $/),
-        /// and outputs the subpath after the prefix.
+        /// and outputs the subpath after the prefix. A bare "$/" refers to an action at the
+        /// repository root and outputs an empty path — the same representation a root-level
+        /// {org}/{repo}@ref reference produces. Slash-only remainders such as "$//" are not
+        /// valid aliases for the root and remain rejected.
         /// </summary>
         public static bool TryParseSelfRepository(string usesValue, out string path)
         {
             if (usesValue != null && usesValue.StartsWith(SelfRepositoryPrefix, StringComparison.Ordinal))
             {
+                if (usesValue.Length == SelfRepositoryPrefix.Length)
+                {
+                    path = string.Empty;
+                    return true;
+                }
+
                 path = usesValue.Substring(SelfRepositoryPrefix.Length).TrimStart('/');
                 if (string.IsNullOrEmpty(path))
                 {
